@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - FinTrack</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #0F172A;
+            color: #E2E8F0;
+        }
+    </style>
+</head>
+
+<body class="flex items-center justify-center min-h-screen">
+
+{% with messages = get_flashed_messages() %}
+    {% if messages %}
+        <div id="flash-msg"
+             class="fixed top-5 right-5 bg-red-600 text-white px-6 py-3 rounded-lg shadow-lg animate-bounce">
+            {{ messages[0] }}
+        </div>
+        <script>setTimeout(() => document.getElementById('flash-msg').style.display = 'none', 3000);</script>
+    {% endif %}
+{% endwith %}
+
+<div class="w-full max-w-md bg-gray-900 border border-gray-800 p-8 rounded-2xl shadow-2xl">
+    <div class="text-center mb-8">
+        <h1 class="text-3xl font-bold text-white mb-2">Welcome Back</h1>
+        <p class="text-gray-400 text-sm">Sign in to manage your wallet</p>
+    </div>
+
+    <form action="{{ url_for('auth.login') }}" method="POST">
+        <div class="mb-4">
+            <label class="block text-gray-400 text-xs font-bold mb-2 uppercase">Username</label>
+            <input type="text" name="username" required
+                   class="w-full bg-gray-800 text-white border border-gray-700 rounded-lg py-3 px-4 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500">
+        </div>
+
+        <div class="mb-6">
+            <label class="block text-gray-400 text-xs font-bold mb-2 uppercase">Password</label>
+            <input type="password" name="password" required
+                   class="w-full bg-gray-800 text-white border border-gray-700 rounded-lg py-3 px-4 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500">
+        </div>
+
+        <button type="submit"
+                class="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-bold py-3 px-4 rounded-lg shadow-lg transition transform hover:scale-105">
+            Login
+        </button>
+    </form>
+
+    <p class="mt-6 text-center text-gray-500 text-sm">
+        Don't have an account?
+        <a href="{{ url_for('auth.register') }}" class="text-purple-400 hover:text-purple-300 font-bold">Sign Up</a>
+    </p>
+</div>
+
+</body>
+
+</html>

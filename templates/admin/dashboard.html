@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        /* Dark Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #1E293B; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+    </style>
+</head>
+<body class ="bg-slate-900 text-white font-sans antialiased">
+
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            <div class="fixed top-5 right-5 bg-blue-600 text-white px-6 py-3 rounded-lg shadow-lg z-50 animate-bounce cursor-pointer" onclick="this.remove()">
+                {{ messages[0] }}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <div class="flex min-h-screen">
+
+        <div class="w-64 bg-slate-800 p-6 flex flex-col border-r border-slate-700 fixed h-full">
+            <h1 class="text-2xl font-bold text-purple-500 mb-8 flex items-center gap-2">
+                <i class="fas fa-shield-alt"></i> AdminPanel
+            </h1>
+
+            <nav class="flex-1 space-y-2">
+                <a href="{{ url_for('user.admin_dashboard') }}" class="flex items-center gap-3 bg-purple-600 text-white px-4 py-3 rounded-lg shadow-lg">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </a>
+                <a href="#" class="flex items-center gap-3 text-slate-400 hover:bg-slate-700 hover:text-white px-4 py-3 rounded-lg transition">
+                    <i class="fas fa-cogs"></i> Settings
+                </a>
+            </nav>
+
+            <a href="{{ url_for('auth.logout') }}" class="mt-auto flex items-center gap-3 text-red-400 hover:text-red-300 hover:bg-slate-700 px-4 py-3 rounded-lg transition">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </a>
+        </div>
+
+        <div class="flex-1 p-8 ml-64">
+
+            <div class="flex justify-between items-center mb-8">
+                <div>
+                    <h2 class="text-3xl font-bold">System Overview</h2>
+                    <p class="text-slate-400 text-sm">Welcome back, {{ current_user.username }}</p>
+                </div>
+                <div class="bg-slate-800 px-4 py-2 rounded-full border border-slate-700 text-xs text-green-400 animate-pulse">
+                    <i class="fas fa-circle text-[8px] mr-2"></i> System Online
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 shadow-lg hover:border-purple-500 transition group">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-slate-400 text-sm font-medium">Total Users</p>
+                            <h3 class="text-3xl font-bold text-white mt-1 group-hover:text-purple-400 transition">{{ count_users }}</h3>
+                        </div>
+                        <div class="p-3 bg-blue-500/10 rounded-lg text-blue-400 group-hover:bg-blue-500 group-hover:text-white transition">
+                            <i class="fas fa-users text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 shadow-lg hover:border-purple-500 transition group">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-slate-400 text-sm font-medium">Total Transactions</p>
+                            <h3 class="text-3xl font-bold text-white mt-1 group-hover:text-purple-400 transition">{{ count_trans }}</h3>
+                        </div>
+                        <div class="p-3 bg-purple-500/10 rounded-lg text-purple-400 group-hover:bg-purple-500 group-hover:text-white transition">
+                            <i class="fas fa-receipt text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 shadow-lg hover:border-purple-500 transition group">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-slate-400 text-sm font-medium">Total Money Tracked</p>
+                            <h3 class="text-3xl font-bold text-white mt-1 group-hover:text-purple-400 transition">${{ total_volume }}</h3>
+                        </div>
+                        <div class="p-3 bg-green-500/10 rounded-lg text-green-400 group-hover:bg-green-500 group-hover:text-white transition">
+                            <i class="fas fa-wallet text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden shadow-xl">
+
+                <div class="p-6 border-b border-slate-700 flex justify-between items-center flex-wrap gap-4">
+                    <h3 class="font-bold text-lg text-white">User Management</h3>
+
+                    <form action="{{ url_for('user.admin_dashboard') }}" method="GET" class="relative">
+                        <input type="text" name="q" value="{{ search_query|default('') }}" placeholder="Search username..."
+                               class="bg-slate-900 border border-slate-600 text-slate-300 text-sm rounded-lg focus:ring-purple-500 focus:border-purple-500 block pl-10 p-2.5 outline-none w-64 transition">
+                        <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                            <i class="fas fa-search text-slate-500"></i>
+                        </div>
+                        {% if search_query %}
+                            <a href="{{ url_for('user.admin_dashboard') }}" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-500 hover:text-white">
+                                <i class="fas fa-times"></i>
+                            </a>
+                        {% endif %}
+                    </form>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-slate-700/50 text-slate-400 text-xs uppercase">
+                        <tr>
+                            <th class="p-4">ID</th>
+                            <th class="p-4">Username</th>
+                            <th class="p-4">Status</th>
+                            <th class="p-4">Last Login</th>
+                            <th class="p-4 text-center">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-700">
+                        {% for user in users %}
+                            <tr class="hover:bg-slate-700/30 transition">
+                                <td class="p-4 text-slate-400 font-mono">#{{ user.id }}</td>
+
+                                <td class="p-4 font-medium text-white">
+                                    {{ user.username }}
+                                    {% if not user.is_active_user %}
+                                        <span class="ml-2 text-[10px] bg-red-900 text-red-300 px-1.5 py-0.5 rounded uppercase font-bold">Banned</span>
+                                    {% endif %}
+                                </td>
+
+                                <td class="p-4">
+                                    {% if user.is_active_user %}
+                                        <span class="bg-green-900/30 text-green-400 text-xs px-2 py-1 rounded border border-green-800 flex items-center w-fit gap-1">
+                                            <i class="fas fa-check-circle text-[10px]"></i> Active
+                                        </span>
+                                    {% else %}
+                                        <span class="bg-red-900/30 text-red-400 text-xs px-2 py-1 rounded border border-red-800 flex items-center w-fit gap-1">
+                                            <i class="fas fa-ban text-[10px]"></i> Suspended
+                                        </span>
+                                    {% endif %}
+                                </td>
+
+                                <td class="p-4 text-slate-400 text-sm">
+                                    {% if user.last_login %}
+                                        {{ user.last_login.strftime('%Y-%m-%d %H:%M') }}
+                                    {% else %}
+                                        <span class="text-slate-600 italic">Never</span>
+                                    {% endif %}
+                                </td>
+
+                                <td class="p-4 text-center flex justify-center gap-2">
+                                    <a href="{{ url_for('user.admin_view_user', user_id=user.id) }}"
+                                       class="text-blue-400 hover:bg-blue-900/30 p-2 rounded-lg transition" title="View Full Details">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+
+                                    <a href="{{ url_for('user.admin_toggle_status', user_id=user.id) }}"
+                                       title="{{ 'Suspend User' if user.is_active_user else 'Activate User' }}"
+                                       class="{{ 'text-yellow-400 hover:bg-yellow-900/30' if user.is_active_user else 'text-green-400 hover:bg-green-900/30' }} p-2 rounded-lg transition">
+                                        <i class="fas {{ 'fa-ban' if user.is_active_user else 'fa-unlock' }}"></i>
+                                    </a>
+
+                                    <a href="{{ url_for('user.admin_delete_user', user_id=user.id) }}"
+                                       onclick="return confirm('WARNING: This will permanently delete the user and ALL their financial data. This cannot be undone. Continue?')"
+                                       class="text-red-400 hover:bg-red-900/30 p-2 rounded-lg transition" title="Delete User">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="5" class="p-8 text-center text-slate-500 italic">
+                                    {% if search_query %}
+                                        No users found matching "{{ search_query }}"
+                                    {% else %}
+                                        No users found in the system.
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</body>
+</html>

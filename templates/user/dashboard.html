@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - FinTrack</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #0F172A;
+            color: #E2E8F0;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #1E293B;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+
+<body class="font-sans antialiased min-h-screen flex">
+
+<div class="hidden md:flex flex-col w-64 bg-gray-900 border-r border-gray-800 p-6 fixed h-full">
+    <div class="flex items-center gap-3 mb-10 text-purple-500">
+        <i class="fas fa-wallet text-2xl"></i>
+        <h1 class="text-2xl font-bold text-white">FinTrack</h1>
+    </div>
+    <nav class="flex-1 space-y-4">
+        <a href="{{ url_for('user.dashboard') }}"
+           class="flex items-center gap-3 bg-gray-800 text-white px-4 py-3 rounded-xl transition"><i
+                class="fas fa-home"></i> Dashboard</a>
+        <a href="{{ url_for('user.export_csv') }}"
+           class="flex items-center gap-3 text-gray-400 hover:text-white px-4 py-3 rounded-xl transition hover:bg-gray-800"><i
+                class="fas fa-file-csv"></i> Export CSV</a>
+    </nav>
+    <a href="{{ url_for('auth.logout') }}"
+       class="flex items-center gap-3 text-red-400 hover:text-red-300 px-4 py-3 mt-auto"><i
+            class="fas fa-sign-out-alt"></i> Logout</a>
+</div>
+
+<main class="flex-1 p-8 md:ml-64">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+        <div>
+            <h2 class="text-2xl font-bold">Dashboard</h2>
+            <p class="text-gray-400 text-sm">Welcome back, {{ current_user.username }}</p>
+        </div>
+        <div class="flex gap-3 items-center">
+            <form action="{{ url_for('user.dashboard') }}" method="GET">
+                <select name="filter" onchange="this.form.submit()"
+                        class="bg-gray-800 border border-gray-700 text-white text-sm rounded-lg p-2.5">
+                    <option value="all" {% if current_filter == 'all' %}selected{% endif %}>All Time</option>
+                    <option value="month" {% if current_filter == 'month' %}selected{% endif %}>Last 30 Days</option>
+                    <option value="3months" {% if current_filter == '3months' %}selected{% endif %}>Last 3 Months
+                    </option>
+                    <option value="year" {% if current_filter == 'year' %}selected{% endif %}>This Year</option>
+                </select>
+            </form>
+            <button onclick="toggleModal()"
+                    class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg font-bold shadow-lg transition flex items-center gap-2">
+                <i class="fas fa-plus"></i> Add
+            </button>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div class="bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl"><h3
+                class="text-gray-400 text-sm font-medium mb-1">Current Balance</h3>
+            <p class="text-4xl font-bold text-white">${{ balance }}</p></div>
+        <div class="bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl"><h3
+                class="text-gray-400 text-sm font-medium mb-1">Total Income</h3>
+            <p class="text-4xl font-bold text-green-400">+${{ income }}</p></div>
+        <div class="bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl"><h3
+                class="text-gray-400 text-sm font-medium mb-1">Total Expenses</h3>
+            <p class="text-4xl font-bold text-red-400">-${{ expense }}</p></div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div class="bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl flex flex-col items-center justify-center">
+            <h3 class="text-white font-bold mb-4 w-full text-left">Expense Breakdown</h3>
+            <div class="w-48 h-48 relative">
+                <canvas id="expenseChart"></canvas>
+            </div>
+        </div>
+        <div class="bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl col-span-2">
+            <h3 class="font-bold text-white mb-4">Category Limits</h3>
+            <div class="space-y-4">
+                {% for stat in stats %}
+                    <div>
+                        <div class="flex justify-between text-xs mb-1"><span
+                                class="font-medium text-gray-300">{{ stat.name }}</span><span
+                                class="text-gray-400">${{ stat.spent }} / ${{ stat.limit }}</span></div>
+                        <div class="w-full bg-gray-800 rounded-full h-2">
+                            <div class="h-full rounded-full"
+                                 style="width: {{ stat.percent }}%; background-color: {{ stat.color }};"></div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-gray-900 rounded-2xl border border-gray-800 overflow-hidden shadow-xl">
+        <div class="p-6 border-b border-gray-800"><h3 class="font-bold text-lg">Recent Transactions</h3></div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left">
+                <thead class="bg-gray-800/50 text-gray-400 text-xs uppercase">
+                <tr>
+                    <th class="p-4">Description</th>
+                    <th class="p-4">Category</th>
+                    <th class="p-4">Type</th>
+                    <th class="p-4">Date</th>
+                    <th class="p-4 text-right">Amount</th>
+                    <th class="p-4 text-center">Actions</th>
+                </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-800">
+                {% for exp in expenses %}
+                    <tr class="hover:bg-gray-800/50 transition">
+                        <td class="p-4 font-medium">{{ exp.description }}</td>
+                        <td class="p-4">{{ exp.category.name }}</td>
+                        <td class="p-4">
+                            {% if exp.type == 'income' %}
+                                <span class="text-green-400 text-xs bg-green-900/30 px-2 py-1 rounded">Income</span>
+                            {% else %}
+                                <span class="text-red-400 text-xs bg-red-900/30 px-2 py-1 rounded">Expense</span>{% endif %}
+                        </td>
+                        <td class="p-4 text-gray-400 text-sm">{{ exp.date.strftime('%Y-%m-%d') }}</td>
+                        <td class="p-4 text-right font-mono">{% if exp.type == 'income' %}
+                            <span class="text-green-400">+${{ exp.amount }}</span>{% else %}
+                            <span class="text-white">-${{ exp.amount }}</span>{% endif %}</td>
+                        <td class="p-4 text-center">
+                            <a href="{{ url_for('user.delete_expense', id=exp.id) }}"
+                               onclick="return confirm('Delete?')" class="text-gray-500 hover:text-red-500"><i
+                                    class="fas fa-trash"></i></a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="p-8 text-center text-gray-500">No transactions found.</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<div id="modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center z-50">
+    <div class="bg-gray-900 border border-gray-700 p-8 rounded-2xl w-96 shadow-2xl">
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="text-xl font-bold text-white">Add Transaction</h3>
+            <button onclick="toggleModal()" class="text-gray-400 hover:text-white">✕</button>
+        </div>
+
+        <form action="{{ url_for('user.add_expense') }}" method="POST">
+            <div class="flex justify-center mb-6">
+                <div class="bg-gray-800 p-1 rounded-lg flex w-full">
+                    <label class="w-1/2 text-center cursor-pointer">
+                        <input type="radio" name="type" value="expense" class="peer sr-only" checked
+                               onchange="updateModal('expense')">
+                        <span class="block py-2 rounded-md text-sm font-bold text-gray-400 peer-checked:bg-red-500 peer-checked:text-white transition">Expense</span>
+                    </label>
+                    <label class="w-1/2 text-center cursor-pointer">
+                        <input type="radio" name="type" value="income" class="peer sr-only"
+                               onchange="updateModal('income')">
+                        <span class="block py-2 rounded-md text-sm font-bold text-gray-400 peer-checked:bg-green-500 peer-checked:text-white transition">Income</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-gray-400 text-xs mb-1 uppercase font-bold">Amount</label>
+                <input type="number" step="0.01" name="amount" required id="amount-input"
+                       class="w-full bg-black border border-gray-700 rounded-lg py-2 px-3 text-white focus:border-purple-500 outline-none transition">
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-gray-400 text-xs mb-1 uppercase font-bold">Description</label>
+                <input type="text" name="description" required id="desc-input"
+                       class="w-full bg-black border border-gray-700 rounded-lg p-2 text-white focus:border-purple-500 outline-none transition">
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-gray-400 text-xs mb-1 uppercase font-bold" id="cat-label">Category</label>
+                <select name="category_id" id="category-select"
+                        class="w-full bg-black border border-gray-700 rounded-lg p-2 text-white focus:border-purple-500 outline-none">
+                </select>
+            </div>
+
+            <button type="submit" id="submit-btn"
+                    class="w-full bg-white text-black font-bold py-3 rounded-lg hover:bg-gray-200 transition">Save
+                Expense
+            </button>
+        </form>
+    </div>
+</div>
+
+<script id="chart-labels" type="application/json">{{ chart_labels | tojson }}</script>
+<script id="chart-values" type="application/json">{{ chart_values | tojson }}</script>
+
+<script>
+    // 1. Data passed from Backend
+    const expenseCategories = [
+        {% for cat in expense_cats %} {id: {{ cat.id }}, name: "{{ cat.name }}"}, {% endfor %}
+    ];
+    const incomeCategories = [
+        {% for cat in income_cats %} {id: {{ cat.id }}, name: "{{ cat.name }}"}, {% endfor %}
+    ];
+
+    // 2. Dynamic Dropdown Logic
+    function updateModal(type) {
+        const btn = document.getElementById('submit-btn');
+        const amt = document.getElementById('amount-input');
+        const catLabel = document.getElementById('cat-label');
+        const select = document.getElementById('category-select');
+
+        select.innerHTML = ""; // Clear options
+        let categories = [];
+
+        if (type === 'income') {
+            btn.className = "w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 rounded-lg transition";
+            btn.innerText = "Save Income";
+            amt.classList.replace('focus:border-purple-500', 'focus:border-green-500');
+            catLabel.innerText = "Income Source";
+            categories = incomeCategories;
+        } else {
+            btn.className = "w-full bg-white text-black font-bold py-3 rounded-lg hover:bg-gray-200 transition";
+            btn.innerText = "Save Expense";
+            amt.classList.replace('focus:border-green-500', 'focus:border-purple-500');
+            catLabel.innerText = "Category";
+            categories = expenseCategories;
+        }
+
+        // Populate Select
+        categories.forEach(cat => {
+            let option = document.createElement("option");
+            option.value = cat.id;
+            option.text = cat.name;
+            select.appendChild(option);
+        });
+    }
+
+    // Initialize
+    window.onload = function () {
+        updateModal('expense');
+    };
+
+    function toggleModal() {
+        document.getElementById('modal').classList.toggle('hidden');
+    }
+
+    // Chart Logic
+    const ctx = document.getElementById('expenseChart').getContext('2d');
+    const chartLabels = JSON.parse(document.getElementById('chart-labels').textContent);
+    const chartValues = JSON.parse(document.getElementById('chart-values').textContent);
+
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: chartLabels,
+            datasets: [{
+                data: chartValues,
+                backgroundColor: ['#F87171', '#60A5FA', '#34D399', '#FBBF24', '#A78BFA'],
+                borderWidth: 0
+            }]
+        },
+        options: {responsive: true, cutout: '70%', plugins: {legend: {display: false}}}
+    });
+</script>
+</body>
+</html>
